@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Монгол Улсын Хүн Амын Өсөлт</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Source+Serif+4:wght@300;400;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #f59e0b;
+      --gold-light: #fbbf24;
+      --bg: #090e1a;
+      --bg2: #0f172a;
+      --surface: rgba(255,255,255,0.035);
+      --border: rgba(148,163,184,0.12);
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --sub: #94a3b8;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Source Serif 4', Georgia, serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 20%, rgba(245,158,11,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(59,130,246,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 0 20px; }
+
+    /* HEADER */
+    header {
+      text-align: center;
+      padding: 64px 20px 48px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(245,158,11,0.1);
+      border: 1px solid rgba(245,158,11,0.3);
+      border-radius: 40px;
+      padding: 5px 20px;
+      color: var(--gold-light);
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 5vw, 46px);
+      font-weight: 700;
+      background: linear-gradient(135deg, #f8fafc 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      animation: fadeDown 0.7s 0.1s ease both;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 300;
+      animation: fadeDown 0.7s 0.2s ease both;
+    }
+
+    /* STATS STRIP */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin: 36px 0;
+      animation: fadeUp 0.7s 0.3s ease both;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      transition: border-color 0.3s;
+    }
+    .stat-card:hover { border-color: rgba(245,158,11,0.4); }
+    .stat-val { font-size: 22px; font-weight: 700; font-family: 'Playfair Display', serif; }
+    .stat-lbl { color: var(--muted); font-size: 11px; margin-top: 5px; letter-spacing: 0.5px; }
+
+    /* CHART */
+    .chart-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 20px 20px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.7s 0.4s ease both;
+    }
+
+    canvas { display: block; }
+
+    /* EVENTS */
+    .events-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 24px 0 12px;
+    }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 40px;
+      animation: fadeUp 0.7s 0.5s ease both;
+    }
+
+    .event-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: border-color 0.25s, transform 0.2s;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .event-card:hover { transform: translateY(-2px); }
+
+    .event-icon {
+      font-size: 22px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .event-year {
+      font-size: 11px;
+      letter-spacing: 1px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .event-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .event-desc {
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.6;
+    }
+
+    /* ISSUES */
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .section-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 22px;
+    }
+
+    .issues-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+      margin-bottom: 60px;
+      animation: fadeUp 0.7s 0.6s ease both;
+    }
+
+    .issue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      transition: border-color 0.3s, transform 0.2s;
+    }
+    .issue-card:hover { transform: translateY(-3px); }
+
+    .issue-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .issue-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .issue-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .issue-body {
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 520px) {
+      header { padding: 44px 16px 32px; }
+      .chart-wrap { padding: 16px 8px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">1921 — 2024</div>
+  <h1>Монгол Улсын Хүн Амын Өсөлт</h1>
+  <p class="subtitle">100 жилийн хүн ам зүйн өөрчлөлт ба нийгмийн асуудлууд</p>
+</header>
+
+<div class="wrap">
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-val" style="color:#94a3b8">650,000</div>
+      <div class="stat-lbl">1921 оны хүн ам</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#fbbf24">3,470,000</div>
+      <div class="stat-lbl">2024 оны хүн ам</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#10b981">5.3×</div>
+      <div class="stat-lbl">100 жилийн өсөлт</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#8b5cf6">~50%</div>
+      <div class="stat-lbl">УБ-д төвлөрсөн</div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-wrap">
+    <canvas id="popChart" height="320"></canvas>
+  </div>
+
+  <!-- EVENTS -->
+  <div class="events-title">Түүхийн гол цэгүүд</div>
+  <div class="events-grid" id="eventsGrid"></div>
+
+  <!-- ISSUES -->
+  <div class="section-title">Нийгмийн асуудлууд</div>
+  <p class="section-sub">Хүн амын өсөлт нь дараах нийгмийн бэрхшээлүүдийг дагуулсан</p>
+  <div class="issues-grid" id="issuesGrid"></div>
+
+</div>
+
+<footer>
+  Эх сурвалж: Үндэсний Статистикийн Хороо (ҮСХ) · Монгол Улсын хүн амын тооллого 1921–2020
+</footer>
+
+<script>
+const popData = [
+  { year: 1921, pop: 650 },
+  { year: 1925, pop: 670 },
+  { year: 1930, pop: 720 },
+  { year: 1935, pop: 738 },
+  { year: 1940, pop: 750 },
+  { year: 1945, pop: 759 },
+  { year: 1950, pop: 845 },
+  { year: 1956, pop: 900 },
+  { year: 1960, pop: 1000 },
+  { year: 1963, pop: 1017 },
+  { year: 1969, pop: 1197 },
+  { year: 1979, pop: 1595 },
+  { year: 1989, pop: 2044 },
+  { year: 1990, pop: 2090 },
+  { year: 1995, pop: 2243 },
+  { year: 2000, pop: 2374 },
+  { year: 2005, pop: 2551 },
+  { year: 2010, pop: 2755 },
+  { year: 2015, pop: 3000 },
+  { year: 2020, pop: 3353 },
+  { year: 2024, pop: 3470 },
+];
+
+const events = [
+  { year: 1921, icon: '🏛️', color: '#f59e0b', name: 'Ардын хувьсгал', desc: 'Тусгаар тогтнол. Хүн ам 650 мянга — өлсгөлөн, цагаан бурхан өвчин дэлгэрсэн үе.' },
+  { year: 1945, icon: '💊', color: '#10b981', name: 'Дайны дараах өсөлт', desc: 'Цагаан бурхан өвчнийг устгасноор нас баралт буурч, хүн ам тогтворжсон.' },
+  { year: 1960, icon: '📈', color: '#3b82f6', name: 'Хурдацтай өсөлт', desc: 'Социалист бодлогоор эх нярайг дэмжиж, эрүүл мэндийн сүлжээ өргөжснөөр төрөлт огцом нэмэгдсэн.' },
+  { year: 1990, icon: '📉', color: '#ef4444', name: 'Зах зээлд шилжилт', desc: 'Ардчилсан хувьсгалаар эдийн засаг тасалдаж ядуурал нэмэгдэв. Өсөлт 2.8%-аас 0.9% болж унасан.' },
+  { year: 2000, icon: '🏙️', color: '#8b5cf6', name: 'Хотжилт эрчимжилт', desc: 'УБ хотын хүн ам огцом нэмэгдэж гэр хорооллын асуудал, агаарын бохирдол гарч ирсэн.' },
+  { year: 2015, icon: '🎉', color: '#f59e0b', name: '3 сая иргэн', desc: '2015 оны 1-р сарын 24-нд гурав дахь сая дахь иргэн мэндэлсэн. Орон сууц, боловсролын дарамт нэмэгдэв.' },
+  { year: 2024, icon: '🌏', color: '#06b6d4', name: 'Өнөөгийн байдал', desc: '3.47 сая хүн амтай. Хотжилт, ажилгүйдэл, орон сууцны хомсдол, гадаад шилжилт — гол сорилтууд.' },
+];
+
+const issues = [
+  { icon: '🏘️', color: '#8b5cf6', name: 'Хотжилт ба гэр хороолол', body: '1990-ээд оноос хүн амын 60%+ Улаанбаатарт төвлөрч, гэр хороолол нийт дүүргийн 60% болсон. Агаарын бохирдол дэлхийн хамгийн муу 10-т орж байна.' },
+  { icon: '💼', color: '#ef4444', name: 'Ажилгүйдэл & Ядуурал', body: '1990-ийн шилжилтийн дараа ажилгүйдэл огцом нэмэгдэж, залуучуудын ажилгүйдэл өнөөдөр ч 15%+ хэвийн байна.' },
+  { icon: '👴', color: '#f59e0b', name: 'Нийгмийн даатгалын дарамт', body: 'Хүн амын өсөлтийн хурд буурснаар ирэх 20–30 жилд тэтгэврийн санд дарамт учрах эрсдэл нэмэгдэж байна.' },
+  { icon: '📚', color: '#10b981', name: 'Боловсролын хүртээмж', body: 'Хүн амын өсөлттэй зэрэгцэн хотын сургуулиудад суралцагчид нэмэгдэж давхар ээлжийн асуудал шийдэгдэлгүй байна.' },
+  { icon: '🐎', color: '#3b82f6', name: 'Хүн амын хэт төвлөрөл', body: 'Аймаг, суурин газрын хүн ам буурсаар байгаа нь малчдын тоо хорогдож уламжлалт мал аж ахуйд сөргөөр нөлөөлж байна.' },
+  { icon: '✈️', color: '#06b6d4', name: 'Гадаад шилжих хөдөлгөөн', body: 'Боловсролтой залуус Солонгос, Европ руу гарах нь нэмэгдэж "тархи алдалт" буюу мэдлэгийн нөөц буурах эрсдэл бий.' },
+];
+
+// Render events
+const eg = document.getElementById('eventsGrid');
+events.forEach(e => {
+  eg.innerHTML += `
+    <div class="event-card" style="border-color:${e.color}25" onmouseenter="this.style.borderColor='${e.color}70'" onmouseleave="this.style.borderColor='${e.color}25'">
+      <div class="event-icon">${e.icon}</div>
+      <div>
+        <div class="event-year" style="color:${e.color}">${e.year} он</div>
+        <div class="event-name">${e.name}</div>
+        <div class="event-desc">${e.desc}</div>
+      </div>
+    </div>`;
+});
+
+// Render issues
+const ig = document.getElementById('issuesGrid');
+issues.forEach(i => {
+  ig.innerHTML += `
+    <div class="issue-card" onmouseenter="this.style.borderColor='${i.color}50'" onmouseleave="this.style.borderColor='rgba(148,163,184,0.12)'">
+      <div class="issue-head">
+        <div class="issue-icon-wrap" style="background:${i.color}18">${i.icon}</div>
+        <div class="issue-name" style="color:${i.color}">${i.name}</div>
+      </div>
+      <div class="issue-body">${i.body}</div>
+    </div>`;
+});
+
+// Chart
+const ctx = document.getElementById('popChart').getContext('2d');
+
+const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+gradient.addColorStop(0, 'rgba(245,158,11,0.35)');
+gradient.addColorStop(1, 'rgba(245,158,11,0.02)');
+
+// Annotation lines for events
+const eventYears = events.map(e => e.year);
+const eventColors = {};
+events.forEach(e => eventColors[e.year] = e.color);
+
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: popData.map(d => d.year),
+    datasets: [{
+      label: 'Хүн ам (мянга)',
+      data: popData.map(d => d.pop),
+      borderColor: '#f59e0b',
+      borderWidth: 2.5,
+      backgroundColor: gradient,
+      fill: true,
+      tension: 0.4,
+      pointBackgroundColor: popData.map(d => eventYears.includes(d.year) ? eventColors[d.year] : '#f59e0b'),
+      pointRadius: popData.map(d => eventYears.includes(d.year) ? 7 : 3),
+      pointHoverRadius: 9,
+      pointBorderColor: popData.map(d => eventYears.includes(d.year) ? '#fff' : 'transparent'),
+      pointBorderWidth: popData.map(d => eventYears.includes(d.year) ? 2 : 0),
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: 'rgba(10,15,30,0.95)',
+        borderColor: 'rgba(148,163,184,0.2)',
+        borderWidth: 1,
+        titleColor: '#94a3b8',
+        bodyColor: '#f1f5f9',
+        padding: 12,
+        cornerRadius: 10,
+        callbacks: {
+          title: items => `${items[0].label} он`,
+          label: item => {
+            const val = item.raw;
+            const ev = events.find(e => e.year === parseInt(item.label));
+            let lines = [`  👥 ${(val/1000).toFixed(2)}М хүн`];
+            if (ev) lines.push(`  ${ev.icon} ${ev.name}`);
+            return lines;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(148,163,184,0.07)' },
+        ticks: { color: '#64748b', font: { size: 11 } },
+        border: { color: 'rgba(148,163,184,0.1)' }
+      },
+      y: {
+        grid: { color: 'rgba(148,163,184,0.07)' },
+        ticks: {
+          color: '#64748b',
+          font: { size: 11 },
+          callback: v => (v/1000).toFixed(1) + 'М'
+        },
+        border: { color: 'rgba(148,163,184,0.1)' },
+        min: 400,
+        max: 3800
+      }
+    }
+  }
+});
+
+// Fix chart height explicitly after load
+document.getElementById('popChart').style.height = '320px';
+</script>
+
+</body>
+</html>
